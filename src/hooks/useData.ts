@@ -45,9 +45,30 @@ function parsePharmaYears(value: string | number): number {
   return m ? parseInt(m[1]) : 0;
 }
 
-function parseNumericValue(value: string): number {
+function parseNumericValue(value: string, baseValue?: number): number {
   if (!value) return 0;
-  const clean = value.toLowerCase().replace(/[^\dk.\s]/g, '').trim();
+  const lower = value.toLowerCase().trim();
+  
+  // Check for percentage patterns like "20% up", "20% increase", "20% mais"
+  const percentMatch = lower.match(/(\d+(?:\.\d+)?)\s*%\s*(up|increase|mais|acima|above|over|higher|maior)/);
+  if (percentMatch && baseValue && baseValue > 0) {
+    const percent = parseFloat(percentMatch[1]);
+    if (!isNaN(percent)) {
+      return Math.round(baseValue * (1 + percent / 100));
+    }
+  }
+  
+  // Check for "X%" pattern (return as percentage of base)
+  const simplePercent = lower.match(/(\d+(?:\.\d+)?)\s*%/);
+  if (simplePercent && baseValue && baseValue > 0) {
+    const percent = parseFloat(simplePercent[1]);
+    if (!isNaN(percent)) {
+      return Math.round(baseValue * (1 + percent / 100));
+    }
+  }
+  
+  // Original logic for fixed values
+  const clean = lower.replace(/[^\dk.\s]/g, '').trim();
   if (!clean) return 0;
   if (clean.includes('k')) {
     const num = parseFloat(clean.replace('k', '').trim());
@@ -219,7 +240,7 @@ export function useData() {
       if (py > 0) pharmaYears.push(py);
       const comp = parseNumericValue(c.last_compensation);
       if (comp > 0) compValues.push(comp);
-      const exp = parseNumericValue(c.salary_expectation);
+      const exp = parseNumericValue(c.salary_expectation, comp);
       if (exp > 0) expectValues.push(exp);
       const te = parseTotalExperience(c.total_experience);
       if (te > 0) expValues.push(te);
@@ -266,7 +287,7 @@ export function useData() {
         if (c.forecasting_experience) pForecast++;
         const pc = parseNumericValue(c.last_compensation);
         if (pc > 0) pCompValues.push(pc);
-        const pe = parseNumericValue(c.salary_expectation);
+        const pe = parseNumericValue(c.salary_expectation, pc);
         if (pe > 0) pExpectValues.push(pe);
         const pte = parseTotalExperience(c.total_experience);
         if (pte > 0) pExpValues.push(pte);
