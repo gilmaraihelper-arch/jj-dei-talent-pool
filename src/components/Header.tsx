@@ -8,18 +8,20 @@ interface Props {
   onToggleSidebar: () => void;
   onExport: () => void;
   isClientMode?: boolean;
+  isAdminMode?: boolean;
   onGenerateClientLink?: () => void;
   onSetClientPassword?: () => void;
-  onExitClientMode?: () => void;
+  onLogout?: () => void;
 }
 
 export function Header({
   onToggleSidebar,
   onExport,
   isClientMode,
+  isAdminMode,
   onGenerateClientLink,
   onSetClientPassword,
-  onExitClientMode,
+  onLogout,
 }: Props) {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b shadow-sm h-14">
@@ -38,15 +40,20 @@ export function Header({
               Client View
             </span>
           )}
+          {isAdminMode && (
+            <span className="ml-2 px-2 py-0.5 bg-purple-100 text-purple-700 text-[10px] font-bold rounded-full uppercase tracking-wide">
+              Admin
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
           {isClientMode ? (
-            <Button variant="outline" size="sm" onClick={onExitClientMode} className="text-xs text-red-500 border-red-200 hover:bg-red-50">
+            <Button variant="outline" size="sm" onClick={onLogout} className="text-xs text-red-500 border-red-200 hover:bg-red-50">
               <LogOut className="h-3.5 w-3.5 mr-1.5" />
-              Exit Client View
+              Sair
             </Button>
-          ) : (
+          ) : isAdminMode ? (
             <>
               <Button variant="outline" size="sm" onClick={onGenerateClientLink} className="text-xs" title="Generate client link">
                 <Link2 className="h-3.5 w-3.5 mr-1.5" />
@@ -60,8 +67,12 @@ export function Header({
                 <Download className="h-3.5 w-3.5 mr-1.5" />
                 Export CSV
               </Button>
+              <Button variant="outline" size="sm" onClick={onLogout} className="text-xs text-red-500 border-red-200 hover:bg-red-50">
+                <LogOut className="h-3.5 w-3.5 mr-1.5" />
+                Sair
+              </Button>
             </>
-          )}
+          ) : null}
         </div>
       </div>
     </header>

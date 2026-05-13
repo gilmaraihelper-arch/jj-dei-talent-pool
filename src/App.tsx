@@ -16,6 +16,7 @@ import './App.css';
 
 const DEFAULT_CLIENT_PASSWORD = 'jjmarket2025';
 const CLIENT_PASSWORD_KEY = 'bmvagas_client_password';
+const ADMIN_PASSWORD = 'admin-bmvagas-2025'; // Senha especial para admin
 
 function getClientPassword(): string {
   try {
@@ -39,9 +40,10 @@ function App() {
   const [isEditing, setIsEditing] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  // Client mode state
+  // Auth state
   const [isClientMode, setIsClientMode] = useState(false);
-  const [clientAuthenticated, setClientAuthenticated] = useState(false);
+  const [isAdminMode, setIsAdminMode] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
 
   const {
     candidates,
@@ -124,17 +126,27 @@ function App() {
     toast.success('CSV exported');
   }, [exportToCSV]);
 
-  // Client mode handlers
-  const handleClientLogin = (password: string): boolean => {
+  // Unified login handler
+  const handleLogin = (password: string): boolean => {
+    // Admin login
+    if (password === ADMIN_PASSWORD) {
+      setIsAdminMode(true);
+      setIsClientMode(false);
+      setAuthenticated(true);
+      return true;
+    }
+    // Client login
     if (password === getClientPassword()) {
-      setClientAuthenticated(true);
+      setIsClientMode(true);
+      setIsAdminMode(false);
+      setAuthenticated(true);
       return true;
     }
     return false;
   };
 
   const handleGenerateClientLink = () => {
-    const url = window.location.origin + window.location.pathname + '?client=1';
+    const url = window.location.origin + window.location.pathname;
     navigator.clipboard.writeText(url).then(() => {
       toast.success('Client link copied to clipboard!\nPassword: ' + getClientPassword());
     }).catch(() => {
@@ -151,19 +163,11 @@ function App() {
     }
   };
 
-  // Check URL for client mode
-  useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('client') === '1') {
-      setIsClientMode(true);
-    }
-  });
-
-  // Client login screen
-  if (isClientMode && !clientAuthenticated) {
+  // Login screen - sempre mostrar primeiro
+  if (!authenticated) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
-        <ClientLogin onLogin={handleClientLogin} />
+        <ClientLogin onLogin={handleLogin} />
         <Toaster position="top-right" richColors />
       </div>
     );
@@ -178,11 +182,13 @@ function App() {
         onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         onExport={handleExportCSV}
         isClientMode={isClientMode}
+        isAdminMode={isAdminMode}
         onGenerateClientLink={handleGenerateClientLink}
         onSetClientPassword={handleSetClientPassword}
-        onExitClientMode={() => {
+        onLogout={() => {
           setIsClientMode(false);
-          setClientAuthenticated(false);
+          setIsAdminMode(false);
+          setAuthenticated(false);
           window.history.replaceState({}, '', window.location.pathname);
         }}
       />
