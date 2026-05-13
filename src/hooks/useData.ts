@@ -70,7 +70,7 @@ export function useData() {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTER);
   const [companyComments, setCompanyComments] = useState<CompanyComment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null);
 
   // Load from Supabase
   useEffect(() => {
