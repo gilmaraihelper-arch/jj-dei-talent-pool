@@ -95,13 +95,17 @@ export function useData() {
 
         if (candError) throw candError;
         
-        // Load attachments
-        const { data: attData, error: attError } = await supabase!
-          .from('attachments')
-          .select('*')
-          .eq('project_id', projectId);
-
-        if (attError) throw attError;
+        // Load attachments (optional - table may not exist)
+        let attData: any[] = [];
+        try {
+          const { data, error } = await supabase!
+            .from('attachments')
+            .select('*')
+            .eq('project_id', projectId);
+          if (!error) attData = data || [];
+        } catch (e) {
+          // Ignore attachments error
+        }
 
         // Group attachments by candidate
         const attsByCandidate: Record<string, any[]> = {};
