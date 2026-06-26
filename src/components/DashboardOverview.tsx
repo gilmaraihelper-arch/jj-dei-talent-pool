@@ -1,4 +1,4 @@
-import { Users, Heart, Accessibility, Brain, Briefcase, Handshake, Sparkles } from 'lucide-react';
+import { Users, Heart, Accessibility, Brain, Briefcase, Handshake, Sparkles, MapPin } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AFFINITY_LABELS, AFFINITY_COLORS, type AffinityGroup, type DashboardStats } from '@/types';
@@ -31,7 +31,7 @@ export function DashboardOverview({ stats, onFilterByAffinity, onNavigateCandida
           J&amp;J DEI Talent Pool
         </h1>
         <p className="text-slate-500 mt-1">
-          {stats.totalCandidates} profissionais diversos &mdash; {Object.keys(stats.byRecruiter).length} recrutadores &mdash; {Object.keys(stats.bySource).length} fontes
+          {stats.totalCandidates} profissionais diversos &mdash; {Object.keys(stats.bySource).length} fontes de captação &mdash; {Object.keys(stats.byState).length} estados
         </p>
       </div>
 
@@ -94,7 +94,7 @@ export function DashboardOverview({ stats, onFilterByAffinity, onNavigateCandida
         })}
       </div>
 
-      {/* Recrutadores + Cargos + Fontes */}
+      {/* Cargos + Fontes + Geografia */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="card-hover cursor-pointer animate-fade-in stagger-4" onClick={onNavigateCandidates}>
           <CardHeader>
@@ -107,37 +107,13 @@ export function DashboardOverview({ stats, onFilterByAffinity, onNavigateCandida
             <div className="space-y-2">
               {stats.topRoles.slice(0, 6).map((role, i) => (
                 <div key={role.name} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center text-xs font-bold text-red-600">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-6 h-6 rounded-full bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center text-xs font-bold text-red-600 flex-shrink-0">
                       {i + 1}
                     </span>
-                    <span className="font-medium text-sm">{role.name}</span>
+                    <span className="font-medium text-sm truncate">{role.name}</span>
                   </div>
-                  <Badge variant="outline" className="bg-white">{role.count}</Badge>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="card-hover cursor-pointer animate-fade-in stagger-4" onClick={onNavigateCandidates}>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Users className="h-5 w-5 text-amber-500" />
-              Top Recrutadores
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {stats.topRecruiters.slice(0, 6).map((r, i) => (
-                <div key={r.name} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-gradient-to-br from-amber-100 to-amber-200 flex items-center justify-center text-xs font-bold text-amber-600">
-                      {i + 1}
-                    </span>
-                    <span className="font-medium text-sm">{r.name}</span>
-                  </div>
-                  <Badge variant="outline" className="bg-white">{r.count}</Badge>
+                  <Badge variant="outline" className="bg-white flex-shrink-0">{role.count}</Badge>
                 </div>
               ))}
             </div>
@@ -148,7 +124,7 @@ export function DashboardOverview({ stats, onFilterByAffinity, onNavigateCandida
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-purple-500" />
-              Fontes de Candidatos
+              Fontes de Captação
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -158,13 +134,40 @@ export function DashboardOverview({ stats, onFilterByAffinity, onNavigateCandida
                 .slice(0, 6)
                 .map(([src, count], i) => (
                   <div key={src} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
-                    <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center text-xs font-bold text-purple-600">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center text-xs font-bold text-purple-600 flex-shrink-0">
                         {i + 1}
                       </span>
-                      <span className="font-medium text-sm">{src}</span>
+                      <span className="font-medium text-sm truncate">{src}</span>
                     </div>
-                    <Badge variant="outline" className="bg-white">{count}</Badge>
+                    <Badge variant="outline" className="bg-white flex-shrink-0">{count}</Badge>
+                  </div>
+                ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="card-hover cursor-pointer animate-fade-in stagger-5" onClick={onNavigateCandidates}>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-cyan-500" />
+              Top Estados
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {Object.entries(stats.byState)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 6)
+                .map(([state, count], i) => (
+                  <div key={state} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-100 to-cyan-200 flex items-center justify-center text-xs font-bold text-cyan-600 flex-shrink-0">
+                        {i + 1}
+                      </span>
+                      <span className="font-medium text-sm truncate">{state}</span>
+                    </div>
+                    <Badge variant="outline" className="bg-white flex-shrink-0">{count}</Badge>
                   </div>
                 ))}
             </div>

@@ -1,18 +1,16 @@
-import { LayoutDashboard, Users, UserCircle2, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Users, BarChart3 } from 'lucide-react';
 import type { ViewType } from '@/types';
 
 interface Props {
   currentView: ViewType;
   onNavigate: (view: ViewType) => void;
-  stats: { totalCandidates: number; byRecruiter: Record<string, number> };
+  totalCandidates: number;
 }
 
-export function Sidebar({ currentView, onNavigate, stats }: Props) {
-  const recruiterCount = Object.keys(stats.byRecruiter).length;
+export function Sidebar({ currentView, onNavigate, totalCandidates }: Props) {
   const items: { view: ViewType; label: string; icon: any; count?: number }[] = [
     { view: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { view: 'candidates', label: 'Candidatos', icon: Users, count: stats.totalCandidates },
-    { view: 'recruiters', label: 'Recrutadores', icon: UserCircle2, count: recruiterCount },
+    { view: 'candidates', label: 'Candidatos', icon: Users, count: totalCandidates },
     { view: 'analytics', label: 'Analytics', icon: BarChart3 },
   ];
 
@@ -21,8 +19,7 @@ export function Sidebar({ currentView, onNavigate, stats }: Props) {
       <nav className="flex-1 p-3 space-y-1">
         {items.map((item) => {
           const Icon = item.icon;
-          const active = currentView === item.view ||
-            (item.view === 'recruiters' && currentView === 'recruiterDetail');
+          const active = currentView === item.view;
           return (
             <button
               key={item.view}
@@ -49,7 +46,7 @@ export function Sidebar({ currentView, onNavigate, stats }: Props) {
       <div className="p-3 border-t border-slate-200 text-xs text-slate-500">
         <p className="font-bold text-slate-700">J&amp;J DEI Talent Pool</p>
         <p>Market Mapping · LATAM</p>
-        <p className="mt-1">{stats.totalCandidates} candidatos · {recruiterCount} recrutadores</p>
+        <p className="mt-1">{totalCandidates} candidatos diversos</p>
       </div>
     </aside>
   );

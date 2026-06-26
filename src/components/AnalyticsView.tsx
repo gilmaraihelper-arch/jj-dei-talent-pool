@@ -13,10 +13,6 @@ export function AnalyticsView({ stats }: Props) {
     .filter(([, n]) => n > 0)
     .map(([g, n]) => ({ name: AFFINITY_LABELS[g], value: n, color: PIE_COLORS[(Object.keys(AFFINITY_LABELS) as AffinityGroup[]).indexOf(g)] }));
 
-  const recruiterData = Object.entries(stats.byRecruiter)
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
-
   const sourceData = Object.entries(stats.bySource)
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count);
@@ -59,16 +55,16 @@ export function AnalyticsView({ stats }: Props) {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Candidatos por Recrutador</CardTitle>
+            <CardTitle className="text-base">Candidatos por Afinidade</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={recruiterData} layout="vertical">
+              <BarChart data={affinityData.map((d) => ({ name: d.name, count: d.value }))}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" />
-                <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 12 }} />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-20} textAnchor="end" height={70} />
+                <YAxis />
                 <Tooltip />
-                <Bar dataKey="count" fill="#dc2626" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="count" fill="#dc2626" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

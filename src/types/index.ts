@@ -95,7 +95,7 @@ export interface DashboardStats {
   topRecruiters: Array<{ name: string; count: number }>;
 }
 
-export type ViewType = 'dashboard' | 'candidates' | 'detail' | 'recruiters' | 'recruiterDetail' | 'analytics';
+export type ViewType = 'dashboard' | 'candidates' | 'detail' | 'analytics';
 
 export interface FilterState {
   search: string;

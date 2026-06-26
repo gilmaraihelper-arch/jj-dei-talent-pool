@@ -7,8 +7,6 @@ import { ClientLogin } from '@/components/ClientLogin';
 import { DashboardOverview } from '@/components/DashboardOverview';
 import { CandidateList } from '@/components/CandidateList';
 import { CandidateDetail } from '@/components/CandidateDetail';
-import { RecruitersView } from '@/components/RecruitersView';
-import { RecruiterDetail } from '@/components/RecruiterDetail';
 import { AnalyticsView } from '@/components/AnalyticsView';
 import type { ViewType, AffinityGroup } from '@/types';
 
@@ -30,7 +28,6 @@ function getClientPassword(): string {
 function App() {
   const [currentView, setCurrentView] = useState<ViewType>('dashboard');
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
-  const [selectedRecruiter, setSelectedRecruiter] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
 
@@ -42,7 +39,6 @@ function App() {
     loading,
     error,
     lastUpdated,
-    uniqueRecruiters,
     uniqueSources,
     uniqueAppliedRoles,
     uniqueStates,
@@ -56,7 +52,6 @@ function App() {
   const handleNavigate = useCallback((view: ViewType) => {
     setCurrentView(view);
     setSelectedCandidateId(null);
-    setSelectedRecruiter(null);
   }, []);
 
   const handleLogin = useCallback((password: string): boolean => {
@@ -93,9 +88,6 @@ function App() {
   }, [updateFilters]);
 
   const selectedCandidate = candidates.find((c) => c.id === selectedCandidateId) || null;
-  const recruiterCandidates = selectedRecruiter
-    ? candidates.filter((c) => c.recruiter === selectedRecruiter)
-    : [];
 
   if (!authenticated) {
     return (
@@ -122,12 +114,10 @@ function App() {
         <Sidebar
           currentView={currentView}
           onNavigate={handleNavigate}
-          stats={{ totalCandidates: stats.totalCandidates, byRecruiter: stats.byRecruiter }}
+          totalCandidates={stats.totalCandidates}
         />
 
-        <main
-          className="flex-1 min-h-screen p-4 lg:p-6 overflow-x-hidden transition-all duration-300 md:ml-64"
-        >
+        <main className="flex-1 min-h-screen p-4 lg:p-6 overflow-x-hidden md:ml-64">
           <div className="max-w-[1400px] mx-auto">
             {loading && candidates.length === 0 ? (
               <div className="flex items-center justify-center h-96">
@@ -147,7 +137,6 @@ function App() {
                     candidates={filteredCandidates}
                     filters={filters}
                     stats={stats}
-                    uniqueRecruiters={uniqueRecruiters}
                     uniqueSources={uniqueSources}
                     uniqueAppliedRoles={uniqueAppliedRoles}
                     uniqueStates={uniqueStates}
@@ -164,26 +153,6 @@ function App() {
                   <CandidateDetail
                     candidate={selectedCandidate}
                     onBack={() => setCurrentView('candidates')}
-                  />
-                )}
-                {currentView === 'recruiters' && (
-                  <RecruitersView
-                    candidates={candidates}
-                    onSelectRecruiter={(name) => {
-                      setSelectedRecruiter(name);
-                      setCurrentView('recruiterDetail');
-                    }}
-                  />
-                )}
-                {currentView === 'recruiterDetail' && selectedRecruiter && (
-                  <RecruiterDetail
-                    recruiter={selectedRecruiter}
-                    candidates={recruiterCandidates}
-                    onBack={() => { setSelectedRecruiter(null); setCurrentView('recruiters'); }}
-                    onSelectCandidate={(id) => {
-                      setSelectedCandidateId(id);
-                      setCurrentView('detail');
-                    }}
                   />
                 )}
                 {currentView === 'analytics' && <AnalyticsView stats={stats} />}

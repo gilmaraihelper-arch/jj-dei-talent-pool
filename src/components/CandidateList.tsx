@@ -12,7 +12,6 @@ interface Props {
   candidates: Candidate[];
   filters: FilterState;
   stats: DashboardStats;
-  uniqueRecruiters: string[];
   uniqueSources: string[];
   uniqueAppliedRoles: string[];
   uniqueStates: string[];
@@ -37,12 +36,12 @@ function affinityColor(group: AffinityGroup) {
 }
 
 export function CandidateList({
-  candidates, filters, stats, uniqueRecruiters, uniqueSources, uniqueAppliedRoles,
+  candidates, filters, stats, uniqueSources, uniqueAppliedRoles,
   uniqueStates, uniqueEnglishLevels, onFilterChange, onResetFilters, onSelectCandidate,
 }: Props) {
   const [showFilters, setShowFilters] = useState(true);
   const hasFilters = useMemo(() => {
-    return filters.search || filters.recruiter || filters.source || filters.appliedRole
+    return filters.search || filters.source || filters.appliedRole
       || filters.state || filters.englishLevel || filters.pcdOnly || filters.multiAffinityOnly
       || filters.affinityGroup !== 'All';
   }, [filters]);
@@ -81,7 +80,7 @@ export function CandidateList({
                 className="pl-9"
               />
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
               <Select value={filters.affinityGroup} onValueChange={(v) => onFilterChange({ affinityGroup: v as any })}>
                 <SelectTrigger><SelectValue placeholder="Afinidade" /></SelectTrigger>
                 <SelectContent>
@@ -91,38 +90,31 @@ export function CandidateList({
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={filters.recruiter || 'all'} onValueChange={(v) => onFilterChange({ recruiter: v === 'all' ? '' : v })}>
-                <SelectTrigger><SelectValue placeholder="Recrutador" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos</SelectItem>
-                  {uniqueRecruiters.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                </SelectContent>
-              </Select>
               <Select value={filters.source || 'all'} onValueChange={(v) => onFilterChange({ source: v === 'all' ? '' : v })}>
                 <SelectTrigger><SelectValue placeholder="Fonte" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todas</SelectItem>
+                  <SelectItem value="all">Todas as fontes</SelectItem>
                   {uniqueSources.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={filters.appliedRole || 'all'} onValueChange={(v) => onFilterChange({ appliedRole: v === 'all' ? '' : v })}>
                 <SelectTrigger><SelectValue placeholder="Cargo aplicado" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="all">Todos os cargos</SelectItem>
                   {uniqueAppliedRoles.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={filters.state || 'all'} onValueChange={(v) => onFilterChange({ state: v === 'all' ? '' : v })}>
                 <SelectTrigger><SelectValue placeholder="Estado" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="all">Todos os estados</SelectItem>
                   {uniqueStates.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={filters.englishLevel || 'all'} onValueChange={(v) => onFilterChange({ englishLevel: v === 'all' ? '' : v })}>
                 <SelectTrigger><SelectValue placeholder="Inglês" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="all">Todos os níveis</SelectItem>
                   {uniqueEnglishLevels.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
                 </SelectContent>
               </Select>
