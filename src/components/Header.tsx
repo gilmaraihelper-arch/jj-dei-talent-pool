@@ -1,78 +1,61 @@
-import { Menu, Download, Link2, Lock, LogOut } from 'lucide-react';
+import { LogOut, RefreshCw, Download, Clock, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { ViewType } from '@/types';
+import { Badge } from '@/components/ui/badge';
 
 interface Props {
-  onNavigate: (view: ViewType) => void;
-  currentView: ViewType;
-  onToggleSidebar: () => void;
+  onLogout: () => void;
+  onRefresh: () => void;
   onExport: () => void;
-  isClientMode?: boolean;
-  isAdminMode?: boolean;
-  onGenerateClientLink?: () => void;
-  onSetClientPassword?: () => void;
-  onLogout?: () => void;
+  isAdmin: boolean;
+  lastUpdated: number | null;
+  loading: boolean;
 }
 
-export function Header({
-  onToggleSidebar,
-  onExport,
-  isClientMode,
-  isAdminMode,
-  onGenerateClientLink,
-  onSetClientPassword,
-  onLogout,
-}: Props) {
+export function Header({ onLogout, onRefresh, onExport, isAdmin, lastUpdated, loading }: Props) {
+  const ts = lastUpdated ? new Date(lastUpdated).toLocaleTimeString('pt-BR') : '—';
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b shadow-sm h-14">
-      <div className="flex items-center justify-between h-full px-4">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <div className="px-6 py-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={onToggleSidebar}>
-            <Menu className="h-5 w-5" />
-          </Button>
-          <img src="/logo-bm-vagas.png" alt="BM Vagas" className="h-9 w-auto object-contain" />
-          <div className="hidden sm:block h-6 w-px bg-slate-200" />
-          <span className="hidden sm:inline text-sm font-semibold text-slate-500 tracking-wide uppercase">
-            Market Mapping
-          </span>
-          {isClientMode && (
-            <span className="ml-2 px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-full uppercase tracking-wide">
-              Client View
-            </span>
-          )}
-          {isAdminMode && (
-            <span className="ml-2 px-2 py-0.5 bg-purple-100 text-purple-700 text-[10px] font-bold rounded-full uppercase tracking-wide">
-              Admin
-            </span>
-          )}
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center text-white font-extrabold text-sm shadow-md">
+            J&amp;J
+          </div>
+          <div>
+            <h1 className="text-sm font-bold text-slate-900 leading-tight">J&amp;J DEI Talent Pool</h1>
+            <p className="text-xs text-slate-500">Johnson &amp; Johnson · Diversity & Inclusion</p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {isClientMode ? (
-            <Button variant="outline" size="sm" onClick={onLogout} className="text-xs text-red-500 border-red-200 hover:bg-red-50">
-              <LogOut className="h-3.5 w-3.5 mr-1.5" />
-              Sair
-            </Button>
-          ) : isAdminMode ? (
-            <>
-              <Button variant="outline" size="sm" onClick={onGenerateClientLink} className="text-xs" title="Generate client link">
-                <Link2 className="h-3.5 w-3.5 mr-1.5" />
-                Client Link
-              </Button>
-              <Button variant="outline" size="sm" onClick={onSetClientPassword} className="text-xs" title="Set client password">
-                <Lock className="h-3.5 w-3.5 mr-1.5" />
-                Password
-              </Button>
-              <Button variant="outline" size="sm" onClick={onExport} className="text-xs">
-                <Download className="h-3.5 w-3.5 mr-1.5" />
-                Export CSV
-              </Button>
-              <Button variant="outline" size="sm" onClick={onLogout} className="text-xs text-red-500 border-red-200 hover:bg-red-50">
-                <LogOut className="h-3.5 w-3.5 mr-1.5" />
-                Sair
-              </Button>
-            </>
-          ) : null}
+          <Badge variant={isAdmin ? 'default' : 'secondary'} className={isAdmin ? 'bg-red-600' : ''}>
+            {isAdmin ? <Eye className="h-3 w-3 mr-1" /> : <EyeOff className="h-3 w-3 mr-1" />}
+            {isAdmin ? 'Admin' : 'Cliente'}
+          </Badge>
+
+          <div className="hidden md:flex items-center gap-1 text-xs text-slate-500 px-2">
+            <Clock className="h-3 w-3" />
+            <span>Atualizado: {ts}</span>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRefresh}
+            disabled={loading}
+            title="Atualizar planilha"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
+
+          <Button variant="outline" size="sm" onClick={onExport} title="Exportar CSV">
+            <Download className="h-4 w-4 mr-1" />
+            CSV
+          </Button>
+
+          <Button variant="outline" size="sm" onClick={onLogout} title="Sair">
+            <LogOut className="h-4 w-4 mr-1" />
+            Sair
+          </Button>
         </div>
       </div>
     </header>

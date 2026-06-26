@@ -1,123 +1,116 @@
+// J&J DEI Talent Pool - Types
+// Schema based on Google Sheets planilha
 
+export type AffinityGroup =
+  | 'ADA'      // PCDs
+  | 'WLI'      // Mulheres
+  | 'Soulafro' // Pretos/Pardos
+  | 'O&O'      // LGBTQ+
+  | 'GENNOW'   // Neurodivergentes / Geracional
+  | 'ASIA'     // Asiáticos
+  | 'PNR';     // Prefere não responder
 
-export interface PositionStats {
-  position: string;
-  totalCandidates: number;
-  avgPharmaYears: number;
-  avgTotalExperience: number;
-  avgLastCompensation: number;
-  avgSalaryExpectation: number;
-  currency: string;
-  byCountry: Record<string, number>;
-  bySeniority: Record<string, number>;
-  byCurrentCompany: Record<string, number>;
-  englishDistribution: Record<string, number>;
-  spanishDistribution: Record<string, number>;
-  aiMlCount: number;
-  advancedAnalyticsCount: number;
-  highCostMarketsCount: number;
-  latamExperienceCount: number;
-  forecastingCount: number;
+export const AFFINITY_LABELS: Record<AffinityGroup, string> = {
+  ADA: 'PCDs',
+  WLI: 'Mulheres',
+  Soulafro: 'Negros/Pardos',
+  'O&O': 'LGBTQ+',
+  GENNOW: 'Neurodivergentes',
+  ASIA: 'Asiáticos',
+  PNR: 'Prefere não responder',
+};
+
+export const AFFINITY_COLORS: Record<AffinityGroup, { bg: string; text: string; border: string; solid: string }> = {
+  ADA:      { bg: 'bg-rose-50',    text: 'text-rose-700',    border: 'border-rose-200',    solid: 'bg-rose-600' },
+  WLI:      { bg: 'bg-pink-50',    text: 'text-pink-700',    border: 'border-pink-200',    solid: 'bg-pink-600' },
+  Soulafro: { bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200',   solid: 'bg-amber-600' },
+  'O&O':    { bg: 'bg-purple-50',  text: 'text-purple-700',  border: 'border-purple-200',  solid: 'bg-purple-600' },
+  GENNOW:   { bg: 'bg-cyan-50',    text: 'text-cyan-700',    border: 'border-cyan-200',    solid: 'bg-cyan-600' },
+  ASIA:     { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', solid: 'bg-emerald-600' },
+  PNR:      { bg: 'bg-slate-50',   text: 'text-slate-600',   border: 'border-slate-200',   solid: 'bg-slate-500' },
+};
+
+export interface Candidate {
+  id: string;
+  // Identificação
+  name: string;
+  gender: string;
+  linkedin: string;
+  phone: string;
+  email: string;
+  city: string;
+  state: string;
+  // Profissional
+  currentRole: string;
+  currentCompany: string;
+  totalExperience: string;
+  relevantExperience: string;
+  areaOfInterest: string;
+  salaryExpectation: string;
+  educationLevel: string;
+  institution: string;
+  englishLevel: string;
+  notes: string;
+  resumeFile: string;
+  // DEI
+  affinityGroups: AffinityGroup[];
+  disabilitySpec: string;
+  cidCode: string;
+  // Recrutamento
+  source: string;
+  recruiter: string;
+  appliedRole: string;
+  incorporationDate: string;
+  pipelinePhase: string;
+}
+
+export interface AffinityStats {
+  group: AffinityGroup;
+  total: number;
+  byRole: Record<string, number>;
+  byRecruiter: Record<string, number>;
+  bySource: Record<string, number>;
+  avgSalary: number;
+  fluentEnglish: number;
 }
 
 export interface DashboardStats {
   totalCandidates: number;
-  byPosition: Record<string, number>;
-  byCountry: Record<string, number>;
-  bySeniority: Record<string, number>;
-  avgPharmaYears: number;
-  avgTotalExperience: number;
-  avgLastCompensation: number;
-  avgSalaryExpectation: number;
-  currency: string;
-  englishFluentCount: number;
-  spanishFluentCount: number;
-  aiMlCount: number;
-  advancedAnalyticsCount: number;
-  highCostMarketsCount: number;
-  latamExperienceCount: number;
-  forecastingCount: number;
-  byCurrentCompany: Array<{ name: string; count: number }>;
-  byTherapeuticArea: Record<string, number>;
-  positionStats: PositionStats[];
+  byAffinityGroup: Record<AffinityGroup, number>;
+  byRecruiter: Record<string, number>;
+  bySource: Record<string, number>;
+  byAppliedRole: Record<string, number>;
+  byState: Record<string, number>;
+  byEnglishLevel: Record<string, number>;
+  byEducationLevel: Record<string, number>;
+  avgSalary: number;
+  pcdCount: number;
+  womenCount: number;
+  blackCount: number;
+  lgbtqCount: number;
+  neurodivergentCount: number;
+  multiAffinityCount: number;
+  affinityStats: AffinityStats[];
+  topRoles: Array<{ name: string; count: number }>;
+  topRecruiters: Array<{ name: string; count: number }>;
 }
 
-export type ViewType = 'dashboard' | 'candidates' | 'detail' | 'edit' | 'create' | 'companies' | 'companyDetail' | 'analytics';
+export type ViewType = 'dashboard' | 'candidates' | 'detail' | 'recruiters' | 'recruiterDetail' | 'analytics';
 
 export interface FilterState {
-  position: string;
   search: string;
-  country: string;
-  seniority: string;
-  therapeuticArea: string;
-  hasAIL: boolean;
-  hasAdvancedAnalytics: boolean;
-  hasHighCostMarkets: boolean;
-  hasLatamExperience: boolean;
+  affinityGroup: AffinityGroup | 'All';
+  recruiter: string;
+  source: string;
+  appliedRole: string;
+  state: string;
   englishLevel: string;
-  spanishLevel: string;
+  pcdOnly: boolean;
+  multiAffinityOnly: boolean;
 }
 
-export interface Attachment {
-  id: string;
-  name: string;
-  type: 'cv' | 'disc' | 'assessment' | 'document' | 'other';
-  size: number;
-  dataUrl: string;
-  uploadedAt: string;
-}
-
-export interface Candidate {
-  id: string;
-  position_target: string;
-  professional_name: string;
-  linkedin: string;
-  current_city: string;
-  country: string;
-  willing_to_relocate: string;
-  work_model_accepted: string;
-  availability_start: string;
-  current_title: string;
-  current_company: string;
-  other_relevant_companies: string;
-  time_in_current_role: string;
-  total_experience: string;
-  real_seniority: string;
-  pharma_industry_years: string | number;
-  therapeutic_area: string;
-  diseases_pathologies: string;
-  high_cost_markets: string;
-  advanced_analytics: string;
-  ai_ml_experience: string;
-  forecasting_experience: string;
-  data_to_strategic_insights: string;
-  regional_experience: string;
-  latam_countries: string;
-  senior_stakeholder_experience: string;
-  strategic_influence_degree: string;
-  undergraduate_degree: string;
-  postgraduate: string;
-  education_institution: string;
-  graduation_year: string | number;
-  english_level: string;
-  portuguese_level: string;
-  spanish_level: string;
-  language_professional_usage: string;
-  fit_challenge: string;
-  dei_contribution: string;
-  last_compensation: string;
-  salary_expectation: string;
-  expected_grade: string;
-  bonus_plr_structure: string;
-  current_benefits: string;
-  status: string;
-  notes: string;
-  created_at: string;
-  attachments?: Attachment[];
-}
-
-export interface CompanyComment {
-  companyName: string;
+export interface RecruiterComment {
+  recruiter: string;
   comment: string;
   updatedAt: string;
 }

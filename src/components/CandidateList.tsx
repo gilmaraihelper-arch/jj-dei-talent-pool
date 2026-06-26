@@ -1,233 +1,193 @@
-import { Search, Plus, Filter, Sparkles } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Search, X, MapPin, Briefcase } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import type { Candidate, FilterState, DashboardStats } from '@/types';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { AFFINITY_LABELS, AFFINITY_COLORS, type AffinityGroup, type Candidate, type FilterState, type DashboardStats } from '@/types';
 
 interface Props {
   candidates: Candidate[];
   filters: FilterState;
   stats: DashboardStats;
-  uniqueCountries: string[];
-  uniqueSeniorities: string[];
-  uniqueTherapeuticAreas: string[];
+  uniqueRecruiters: string[];
+  uniqueSources: string[];
+  uniqueAppliedRoles: string[];
+  uniqueStates: string[];
   uniqueEnglishLevels: string[];
-  uniqueSpanishLevels: string[];
-  onFilterChange: (updates: Partial<FilterState>) => void;
+  onFilterChange: (patch: Partial<FilterState>) => void;
   onResetFilters: () => void;
   onSelectCandidate: (id: string) => void;
-  onCreateCandidate?: () => void;
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+}
+
+function affinityColor(group: AffinityGroup) {
+  return AFFINITY_COLORS[group];
 }
 
 export function CandidateList({
-  candidates, filters, stats: _stats, uniqueCountries, uniqueSeniorities, uniqueTherapeuticAreas,
-  uniqueEnglishLevels, uniqueSpanishLevels, onFilterChange, onResetFilters, onSelectCandidate, onCreateCandidate,
+  candidates, filters, stats, uniqueRecruiters, uniqueSources, uniqueAppliedRoles,
+  uniqueStates, uniqueEnglishLevels, onFilterChange, onResetFilters, onSelectCandidate,
 }: Props) {
-  const hasActiveFilters = Object.values(filters).some((v) => v !== '' && v !== 'All' && v !== false);
-
-  const positionColors: Record<string, string> = {
-    'BP Manager SP': 'bg-blue-100 text-blue-700',
-    'Senior Manager SP': 'bg-emerald-100 text-emerald-700',
-    'Senior Manager Mexico': 'bg-purple-100 text-purple-700',
-    'Shortlist Manager': 'bg-amber-100 text-amber-700',
-  };
+  const [showFilters, setShowFilters] = useState(true);
+  const hasFilters = useMemo(() => {
+    return filters.search || filters.recruiter || filters.source || filters.appliedRole
+      || filters.state || filters.englishLevel || filters.pcdOnly || filters.multiAffinityOnly
+      || filters.affinityGroup !== 'All';
+  }, [filters]);
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Candidates</h1>
-          <p className="text-muted-foreground text-sm">{candidates.length} professionals found</p>
+          <h1 className="text-2xl font-bold text-slate-900">Candidatos</h1>
+          <p className="text-sm text-slate-500">
+            {candidates.length} de {stats.totalCandidates} candidatos
+          </p>
         </div>
-        {onCreateCandidate && (
-          <Button onClick={onCreateCandidate} className="bg-gradient-to-r from-blue-500 to-indigo-600">
-            <Plus className="h-4 w-4 mr-2" />
-            Add Candidate
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)}>
+            {showFilters ? 'Ocultar filtros' : 'Mostrar filtros'}
           </Button>
-        )}
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white rounded-xl border p-4 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          <Filter className="h-4 w-4" />
-          Filters
-          {hasActiveFilters && (
-            <button onClick={onResetFilters} className="text-blue-600 hover:underline text-xs ml-2">
-              Reset all
-            </button>
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={onResetFilters}>
+              <X className="h-4 w-4 mr-1" />
+              Limpar
+            </Button>
           )}
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-          {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search name, title, company..."
-              value={filters.search}
-              onChange={(e) => onFilterChange({ search: e.target.value })}
-              className="pl-9"
-            />
-          </div>
+      {showFilters && (
+        <Card>
+          <CardContent className="pt-4 space-y-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                placeholder="Buscar por nome, cargo, cidade, afinidade, deficiência..."
+                value={filters.search}
+                onChange={(e) => onFilterChange({ search: e.target.value })}
+                className="pl-9"
+              />
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
+              <Select value={filters.affinityGroup} onValueChange={(v) => onFilterChange({ affinityGroup: v as any })}>
+                <SelectTrigger><SelectValue placeholder="Afinidade" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">Todas afinidades</SelectItem>
+                  {(Object.keys(AFFINITY_LABELS) as AffinityGroup[]).map((g) => (
+                    <SelectItem key={g} value={g}>{AFFINITY_LABELS[g]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={filters.recruiter || 'all'} onValueChange={(v) => onFilterChange({ recruiter: v === 'all' ? '' : v })}>
+                <SelectTrigger><SelectValue placeholder="Recrutador" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  {uniqueRecruiters.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={filters.source || 'all'} onValueChange={(v) => onFilterChange({ source: v === 'all' ? '' : v })}>
+                <SelectTrigger><SelectValue placeholder="Fonte" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas</SelectItem>
+                  {uniqueSources.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={filters.appliedRole || 'all'} onValueChange={(v) => onFilterChange({ appliedRole: v === 'all' ? '' : v })}>
+                <SelectTrigger><SelectValue placeholder="Cargo aplicado" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  {uniqueAppliedRoles.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={filters.state || 'all'} onValueChange={(v) => onFilterChange({ state: v === 'all' ? '' : v })}>
+                <SelectTrigger><SelectValue placeholder="Estado" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  {uniqueStates.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={filters.englishLevel || 'all'} onValueChange={(v) => onFilterChange({ englishLevel: v === 'all' ? '' : v })}>
+                <SelectTrigger><SelectValue placeholder="Inglês" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  {uniqueEnglishLevels.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center gap-4 pt-1">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={filters.pcdOnly} onCheckedChange={(c) => onFilterChange({ pcdOnly: !!c })} />
+                Apenas PCDs
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={filters.multiAffinityOnly} onCheckedChange={(c) => onFilterChange({ multiAffinityOnly: !!c })} />
+                Multi-afinidade
+              </label>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-          {/* Position */}
-          <select
-            value={filters.position}
-            onChange={(e) => onFilterChange({ position: e.target.value as any })}
-            className="h-10 px-3 rounded-md border border-input bg-background text-sm"
-          >
-            <option value="All">All Positions</option>
-            <option value="BP Manager SP">BP Manager SP</option>
-            <option value="Senior Manager SP">Senior Manager SP</option>
-            <option value="Senior Manager Mexico">Senior Manager Mexico</option>
-          </select>
-
-          {/* Country */}
-          <select
-            value={filters.country}
-            onChange={(e) => onFilterChange({ country: e.target.value })}
-            className="h-10 px-3 rounded-md border border-input bg-background text-sm"
-          >
-            <option value="">All Countries</option>
-            {uniqueCountries.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-
-          {/* Seniority */}
-          <select
-            value={filters.seniority}
-            onChange={(e) => onFilterChange({ seniority: e.target.value })}
-            className="h-10 px-3 rounded-md border border-input bg-background text-sm"
-          >
-            <option value="">All Seniorities</option>
-            {uniqueSeniorities.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-
-          {/* Therapeutic Area */}
-          <select
-            value={filters.therapeuticArea}
-            onChange={(e) => onFilterChange({ therapeuticArea: e.target.value })}
-            className="h-10 px-3 rounded-md border border-input bg-background text-sm"
-          >
-            <option value="">All Therapeutic Areas</option>
-            {uniqueTherapeuticAreas.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-
-          {/* English */}
-          <select
-            value={filters.englishLevel}
-            onChange={(e) => onFilterChange({ englishLevel: e.target.value })}
-            className="h-10 px-3 rounded-md border border-input bg-background text-sm"
-          >
-            <option value="">All English Levels</option>
-            {uniqueEnglishLevels.map((l) => <option key={l} value={l}>{l}</option>)}
-          </select>
-
-          {/* Spanish */}
-          <select
-            value={filters.spanishLevel}
-            onChange={(e) => onFilterChange({ spanishLevel: e.target.value })}
-            className="h-10 px-3 rounded-md border border-input bg-background text-sm"
-          >
-            <option value="">All Spanish Levels</option>
-            {uniqueSpanishLevels.map((l) => <option key={l} value={l}>{l}</option>)}
-          </select>
-        </div>
-
-        {/* Boolean filters */}
-        <div className="flex flex-wrap gap-2">
-          {[
-            { key: 'hasAIL' as const, label: 'AI/ML Experience' },
-            { key: 'hasAdvancedAnalytics' as const, label: 'Advanced Analytics' },
-            { key: 'hasHighCostMarkets' as const, label: 'High Cost Markets' },
-            { key: 'hasLatamExperience' as const, label: 'LATAM Experience' },
-          ].map((filter) => (
-            <button
-              key={filter.key}
-              onClick={() => onFilterChange({ [filter.key]: !filters[filter.key] })}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                filters[filter.key]
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+      {candidates.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center text-slate-500">
+            Nenhum candidato encontrado com esses filtros.
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+          {candidates.map((c) => (
+            <Card
+              key={c.id}
+              className="card-hover cursor-pointer border hover:border-red-300 transition-colors"
+              onClick={() => onSelectCandidate(c.id)}
             >
-              {filters[filter.key] && '✓ '}{filter.label}
-            </button>
+              <CardContent className="pt-4 pb-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center text-red-700 font-bold text-sm flex-shrink-0">
+                    {getInitials(c.name)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-bold text-sm text-slate-900 truncate">{c.name || 'Sem nome'}</h3>
+                    <p className="text-xs text-slate-600 truncate">
+                      {c.currentRole || '—'} {c.currentCompany && `· ${c.currentCompany}`}
+                    </p>
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {c.affinityGroups.slice(0, 3).map((g) => {
+                        const colors = affinityColor(g);
+                        return (
+                          <Badge key={g} className={`${colors.bg} ${colors.text} border ${colors.border} text-xs`}>
+                            {AFFINITY_LABELS[g]}
+                          </Badge>
+                        );
+                      })}
+                    </div>
+                    <div className="flex items-center gap-3 mt-2 text-xs text-slate-500 flex-wrap">
+                      {c.city && (
+                        <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{c.city}{c.state && `/${c.state}`}</span>
+                      )}
+                      {c.appliedRole && (
+                        <span className="flex items-center gap-1"><Briefcase className="h-3 w-3" />{c.appliedRole.slice(0, 22)}{c.appliedRole.length > 22 && '…'}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           ))}
-        </div>
-      </div>
-
-      {/* Candidate Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {candidates.map((candidate) => (
-          <Card
-            key={candidate.id}
-            className="cursor-pointer hover:shadow-lg transition-all hover:ring-2 hover:ring-blue-300 group"
-            onClick={() => onSelectCandidate(candidate.id)}
-          >
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between mb-2">
-                <Badge className={positionColors[candidate.position_target] || 'bg-slate-100'}>
-                  {candidate.position_target}
-                </Badge>
-                <span className="text-xs text-muted-foreground">{candidate.country}</span>
-              </div>
-
-              <h3 className="font-semibold text-lg mb-1 group-hover:text-blue-600 transition-colors">
-                {candidate.professional_name}
-              </h3>
-              <p className="text-sm text-muted-foreground mb-2">
-                {candidate.current_title}
-              </p>
-
-              <div className="space-y-1 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Company</span>
-                  <span className="font-medium">{candidate.current_company || '—'}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Pharma Exp.</span>
-                  <span className="font-medium">{candidate.pharma_industry_years || '—'} years</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">City</span>
-                  <span className="font-medium">{candidate.current_city || '—'}</span>
-                </div>
-              </div>
-
-              <div className="mt-3 pt-3 border-t flex flex-wrap gap-1">
-                {candidate.ai_ml_experience && (
-                  <span className="text-xs px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full">AI/ML</span>
-                )}
-                {candidate.advanced_analytics && (
-                  <span className="text-xs px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full">Analytics</span>
-                )}
-                {candidate.high_cost_markets && (
-                  <span className="text-xs px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full">High Cost</span>
-                )}
-                {candidate.english_level && candidate.english_level.includes('C') && (
-                  <span className="text-xs px-2 py-0.5 bg-purple-50 text-purple-600 rounded-full">EN {candidate.english_level}</span>
-                )}
-                {candidate.spanish_level && candidate.spanish_level.includes('C') && (
-                  <span className="text-xs px-2 py-0.5 bg-amber-50 text-amber-600 rounded-full">ES {candidate.spanish_level}</span>
-                )}
-                {candidate.therapeutic_area && (
-                  <span className="text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">{candidate.therapeutic_area}</span>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {candidates.length === 0 && (
-        <div className="text-center py-16">
-          <Sparkles className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-          <h3 className="text-lg font-medium mb-2">No candidates found</h3>
-          <p className="text-muted-foreground mb-4">Try adjusting your filters</p>
-          <Button variant="outline" onClick={onResetFilters}>Reset Filters</Button>
         </div>
       )}
     </div>

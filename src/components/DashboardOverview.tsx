@@ -1,158 +1,172 @@
-import { Users, Globe, TrendingUp, Brain, Sparkles, MapPin, Award } from 'lucide-react';
+import { Users, Heart, Accessibility, Brain, Briefcase, Handshake, Sparkles } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import type { DashboardStats } from '@/types';
+import { AFFINITY_LABELS, AFFINITY_COLORS, type AffinityGroup, type DashboardStats } from '@/types';
 
 interface Props {
   stats: DashboardStats;
-  onNavigate: (view: 'candidates' | 'companies', params?: any) => void;
-  onFilterByPosition: (pos: string) => void;
+  onFilterByAffinity: (group: AffinityGroup | 'All') => void;
+  onNavigateCandidates: () => void;
 }
 
-export function DashboardOverview({ stats, onNavigate, onFilterByPosition }: Props) {
-  const posStyles: Record<string, { gradient: string; iconColor: string; border: string }> = {
-    'BP Manager SP': { gradient: 'from-blue-500 to-blue-600', iconColor: 'text-blue-500', border: 'border-blue-200' },
-    'Senior Manager SP': { gradient: 'from-emerald-500 to-emerald-600', iconColor: 'text-emerald-500', border: 'border-emerald-200' },
-    'Senior Manager Mexico': { gradient: 'from-purple-500 to-purple-600', iconColor: 'text-purple-500', border: 'border-purple-200' },
-  };
+const AFFINITY_ORDER: AffinityGroup[] = ['ADA', 'WLI', 'Soulafro', 'O&O', 'GENNOW', 'ASIA'];
+
+const AFFINITY_ICONS: Record<AffinityGroup, any> = {
+  ADA: Accessibility,
+  WLI: Heart,
+  Soulafro: Users,
+  'O&O': Handshake,
+  GENNOW: Brain,
+  ASIA: Sparkles,
+  PNR: Users,
+};
+
+export function DashboardOverview({ stats, onFilterByAffinity, onNavigateCandidates }: Props) {
+  const pct = (n: number) => stats.totalCandidates > 0 ? Math.round((n / stats.totalCandidates) * 100) : 0;
 
   return (
     <div className="space-y-6">
       <div className="animate-fade-in">
-        <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-          Market Mapping Dashboard
+        <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-red-600 to-rose-600 bg-clip-text text-transparent">
+          J&amp;J DEI Talent Pool
         </h1>
         <p className="text-slate-500 mt-1">
-          Johnson & Johnson LATAM &mdash; {stats.totalCandidates} professionals across 3 positions
+          {stats.totalCandidates} profissionais diversos &mdash; {Object.keys(stats.byRecruiter).length} recrutadores &mdash; {Object.keys(stats.bySource).length} fontes
         </p>
       </div>
 
-      {/* Position Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {stats.positionStats.map((pos, i) => (
-          <Card 
-            key={pos.position} 
-            className={`card-hover cursor-pointer border-2 animate-fade-in stagger-${i+1}`}
-            onClick={() => onFilterByPosition(pos.position)}
-          >
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className={`text-base font-bold ${posStyles[pos.position]?.iconColor || 'text-slate-600'}`}>
-                  {pos.position}
-                </CardTitle>
-                <Sparkles className={`h-4 w-4 ${posStyles[pos.position]?.iconColor || 'text-slate-400'}`} />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-baseline gap-2 mb-3">
-                <span className="text-3xl font-extrabold">{pos.totalCandidates}</span>
-                <span className="text-sm text-slate-400">professionals</span>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <div className="p-2 bg-slate-50 rounded-lg">
-                  <p className="text-xs text-slate-400">Avg Pharma Exp.</p>
-                  <p className="font-bold text-slate-700">{pos.avgPharmaYears} yrs</p>
+      {/* Affinity Group Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {AFFINITY_ORDER.map((group, i) => {
+          const Icon = AFFINITY_ICONS[group];
+          const total = stats.byAffinityGroup[group] || 0;
+          const colors = AFFINITY_COLORS[group];
+          return (
+            <Card
+              key={group}
+              className={`card-hover cursor-pointer border-2 ${colors.border} animate-fade-in stagger-${Math.min(i + 1, 5)}`}
+              onClick={() => onFilterByAffinity(group)}
+            >
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className={`text-sm font-bold ${colors.text}`}>
+                    {AFFINITY_LABELS[group]}
+                  </CardTitle>
+                  <Icon className={`h-4 w-4 ${colors.text}`} />
                 </div>
-                <div className="p-2 bg-slate-50 rounded-lg">
-                  <p className="text-xs text-slate-400">AI / ML</p>
-                  <p className="font-bold text-indigo-600">{pos.aiMlCount} ({pos.totalCandidates > 0 ? Math.round(pos.aiMlCount/pos.totalCandidates*100) : 0}%)</p>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-baseline gap-2 mb-1">
+                  <span className={`text-3xl font-extrabold ${colors.text}`}>{total}</span>
+                  <span className="text-xs text-slate-400">{pct(total)}%</span>
                 </div>
-                <div className="p-2 bg-slate-50 rounded-lg">
-                  <p className="text-xs text-slate-400">Analytics</p>
-                  <p className="font-bold text-blue-600">{pos.advancedAnalyticsCount} ({pos.totalCandidates > 0 ? Math.round(pos.advancedAnalyticsCount/pos.totalCandidates*100) : 0}%)</p>
-                </div>
-                <div className="p-2 bg-slate-50 rounded-lg">
-                  <p className="text-xs text-slate-400">LATAM</p>
-                  <p className="font-bold text-purple-600">{pos.latamExperienceCount}</p>
-                </div>
-              </div>
-
-              <div className="mt-3 pt-3 border-t border-dashed">
-                <p className="text-xs text-slate-400 mb-1">Top Countries</p>
-                <div className="flex flex-wrap gap-1">
-                  {Object.entries(pos.byCountry).slice(0, 3).map(([country, count]) => (
-                    <Badge key={country} variant="secondary" className="text-xs bg-slate-100">
-                      {country} ({count})
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+                <p className="text-xs text-slate-500">{AFFINITY_LABELS[group]}</p>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {/* Overall KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Professionals', value: stats.totalCandidates, icon: Users, color: 'kpi-blue', text: 'text-white' },
-          { label: 'Avg Pharma Experience', value: `${stats.avgPharmaYears} yrs`, icon: TrendingUp, color: 'kpi-emerald', text: 'text-white' },
-          { label: 'Fluent English', value: stats.englishFluentCount, icon: Globe, color: 'kpi-purple', text: 'text-white' },
-          { label: 'Fluent Spanish', value: stats.spanishFluentCount, icon: MapPin, color: 'kpi-amber', text: 'text-white' },
-        ].map((kpi, i) => (
-          <Card key={kpi.label} className={`${kpi.color} border-0 animate-fade-in stagger-${i+1}`}>
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className={`text-xs opacity-80 ${kpi.text}`}>{kpi.label}</p>
-                  <p className={`text-2xl font-extrabold mt-1 ${kpi.text}`}>{kpi.value}</p>
+          { label: 'Total Candidatos', value: stats.totalCandidates, icon: Users, gradient: 'from-red-500 to-red-600' },
+          { label: 'Multi-Afinidade', value: stats.multiAffinityCount, icon: Sparkles, gradient: 'from-pink-500 to-pink-600' },
+          { label: 'PCDs', value: stats.pcdCount, icon: Accessibility, gradient: 'from-rose-500 to-rose-600' },
+          { label: 'Mulheres (WLI)', value: stats.womenCount, icon: Heart, gradient: 'from-fuchsia-500 to-fuchsia-600' },
+        ].map((kpi, i) => {
+          const Icon = kpi.icon;
+          return (
+            <Card key={kpi.label} className={`border-0 bg-gradient-to-br ${kpi.gradient} text-white animate-fade-in stagger-${Math.min(i + 1, 5)}`}>
+              <CardContent className="pt-5 pb-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs opacity-80">{kpi.label}</p>
+                    <p className="text-2xl font-extrabold mt-1">{kpi.value}</p>
+                  </div>
+                  <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center">
+                    <Icon className="h-5 w-5" />
+                  </div>
                 </div>
-                <div className={`w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center ${kpi.text}`}>
-                  <kpi.icon className="h-5 w-5" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
-      {/* Skills + Companies */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card className="card-hover cursor-pointer animate-fade-in stagger-4" onClick={() => onNavigate('candidates')}>
+      {/* Recrutadores + Cargos + Fontes */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="card-hover cursor-pointer animate-fade-in stagger-4" onClick={onNavigateCandidates}>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Brain className="h-5 w-5 text-indigo-500" />
-              Key Capabilities
+              <Briefcase className="h-5 w-5 text-red-500" />
+              Top Cargos Aplicados
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: 'AI / ML', value: stats.aiMlCount, color: 'text-indigo-600 bg-indigo-50' },
-                { label: 'Advanced Analytics', value: stats.advancedAnalyticsCount, color: 'text-blue-600 bg-blue-50' },
-                { label: 'High Cost Markets', value: stats.highCostMarketsCount, color: 'text-emerald-600 bg-emerald-50' },
-                { label: 'LATAM Experience', value: stats.latamExperienceCount, color: 'text-purple-600 bg-purple-50' },
-              ].map((cap) => (
-                <div key={cap.label} className={`p-3 rounded-xl text-center ${cap.color}`}>
-                  <p className="text-2xl font-bold">{cap.value}</p>
-                  <p className="text-xs opacity-70">{cap.label}</p>
+            <div className="space-y-2">
+              {stats.topRoles.slice(0, 6).map((role, i) => (
+                <div key={role.name} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center text-xs font-bold text-red-600">
+                      {i + 1}
+                    </span>
+                    <span className="font-medium text-sm">{role.name}</span>
+                  </div>
+                  <Badge variant="outline" className="bg-white">{role.count}</Badge>
                 </div>
               ))}
             </div>
           </CardContent>
         </Card>
 
-        <Card className="card-hover cursor-pointer animate-fade-in stagger-5" onClick={() => onNavigate('companies')}>
+        <Card className="card-hover cursor-pointer animate-fade-in stagger-4" onClick={onNavigateCandidates}>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Award className="h-5 w-5 text-amber-500" />
-              Top Companies
+              <Users className="h-5 w-5 text-amber-500" />
+              Top Recrutadores
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {stats.byCurrentCompany.slice(0, 6).map((company, i) => (
-                <div key={company.name} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
+              {stats.topRecruiters.slice(0, 6).map((r, i) => (
+                <div key={r.name} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center text-xs font-bold text-blue-600">
+                    <span className="w-6 h-6 rounded-full bg-gradient-to-br from-amber-100 to-amber-200 flex items-center justify-center text-xs font-bold text-amber-600">
                       {i + 1}
                     </span>
-                    <span className="font-medium text-sm">{company.name}</span>
+                    <span className="font-medium text-sm">{r.name}</span>
                   </div>
-                  <Badge variant="outline" className="bg-white">{company.count}</Badge>
+                  <Badge variant="outline" className="bg-white">{r.count}</Badge>
                 </div>
               ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="card-hover cursor-pointer animate-fade-in stagger-5" onClick={onNavigateCandidates}>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-purple-500" />
+              Fontes de Candidatos
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {Object.entries(stats.bySource)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 6)
+                .map(([src, count], i) => (
+                  <div key={src} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center text-xs font-bold text-purple-600">
+                        {i + 1}
+                      </span>
+                      <span className="font-medium text-sm">{src}</span>
+                    </div>
+                    <Badge variant="outline" className="bg-white">{count}</Badge>
+                  </div>
+                ))}
             </div>
           </CardContent>
         </Card>

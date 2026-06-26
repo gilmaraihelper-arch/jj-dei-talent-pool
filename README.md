@@ -1,73 +1,44 @@
-# React + TypeScript + Vite
+# J&J DEI Talent Pool
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Market mapping dashboard para o pool de talentos diversos da Johnson & Johnson LATAM.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Frontend:** React 19 + TypeScript + Vite 7
+- **UI:** Tailwind CSS + shadcn/ui (Radix)
+- **Charts:** Recharts
+- **Auth:** senha local (admin/cliente) — localStorage
+- **Data source:** Google Sheets via Apps Script Web App
 
-## React Compiler
+## Estrutura
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- `src/types/` — Schema (Candidate, AffinityGroup, DashboardStats)
+- `src/hooks/useData.ts` — Carrega candidatos do Sheets, cacheia 5min, computa stats
+- `src/components/` — Dashboard, CandidateList, CandidateDetail, RecruitersView, AnalyticsView
 
-## Expanding the ESLint configuration
+## Setup local
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+cp .env.example .env
+# editar .env com VITE_SHEETS_API_URL
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Deploy
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Push em `main` → GitHub Actions → Cloudflare Pages.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Secrets necessários (em GitHub → Settings → Secrets):
+- `CLOUDFLARE_API_TOKEN` — token com permissão "Edit Cloudflare Pages"
+- `CLOUDFLARE_ACCOUNT_ID` — ID da conta Cloudflare
+- `CLOUDFLARE_PROJECT_NAME` — nome do projeto Pages (sugestão: `jj-dei-talent-pool`)
+- `VITE_SHEETS_API_URL` — URL do Apps Script Web App
+- `VITE_ADMIN_PASSWORD` — senha admin (opcional, padrão: `admin-deitalent-2026`)
+
+## Senhas padrão
+
+- **Admin:** `admin-deitalent-2026`
+- **Cliente:** `cliente-deitalent-2026`
+
+Configure via secrets do GitHub para produção.

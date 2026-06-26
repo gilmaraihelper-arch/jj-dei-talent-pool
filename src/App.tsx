@@ -7,42 +7,31 @@ import { ClientLogin } from '@/components/ClientLogin';
 import { DashboardOverview } from '@/components/DashboardOverview';
 import { CandidateList } from '@/components/CandidateList';
 import { CandidateDetail } from '@/components/CandidateDetail';
-import { CandidateForm } from '@/components/CandidateForm';
-import { CompaniesView } from '@/components/CompaniesView';
-import { CompanyDetail } from '@/components/CompanyDetail';
+import { RecruitersView } from '@/components/RecruitersView';
+import { RecruiterDetail } from '@/components/RecruiterDetail';
 import { AnalyticsView } from '@/components/AnalyticsView';
-import type { Candidate, ViewType } from '@/types';
-import './App.css';
+import type { ViewType, AffinityGroup } from '@/types';
 
-const DEFAULT_CLIENT_PASSWORD = 'jjmarket2025';
-const CLIENT_PASSWORD_KEY = 'bmvagas_client_password';
-const ADMIN_PASSWORD = 'admin-bmvagas-2025'; // Senha especial para admin
+const DEFAULT_ADMIN_PASSWORD='admin-deitalent-2026';
+const DEFAULT_CLIENT_PASSWORD='cliente-deitalent-2026';
+const ADMIN_KEY = 'jjdei_admin_password';
+const CLIENT_KEY = 'jjdei_client_password';
 
-function getClientPassword(): string {
-  try {
-    return localStorage.getItem(CLIENT_PASSWORD_KEY) || DEFAULT_CLIENT_PASSWORD;
-  } catch {
-    return DEFAULT_CLIENT_PASSWORD;
-  }
+function getAdminPassword(): string {
+  return (import.meta.env.VITE_ADMIN_PASSWORD as string) ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem(ADMIN_KEY)) ||
+    DEFAULT_ADMIN_PASSWORD;
 }
-
-function setClientPassword(pw: string): void {
-  try {
-    localStorage.setItem(CLIENT_PASSWORD_KEY, pw);
-  } catch { /* noop */ }
+function getClientPassword(): string {
+  return (typeof localStorage !== 'undefined' && localStorage.getItem(CLIENT_KEY)) ||
+    DEFAULT_CLIENT_PASSWORD;
 }
 
 function App() {
   const [currentView, setCurrentView] = useState<ViewType>('dashboard');
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
-  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-
-  // Auth state
-  const [isClientMode, setIsClientMode] = useState(false);
-  const [isAdminMode, setIsAdminMode] = useState(false);
+  const [selectedRecruiter, setSelectedRecruiter] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
 
   const {
@@ -51,125 +40,69 @@ function App() {
     filters,
     stats,
     loading,
-    uniqueCountries,
-    uniqueSeniorities,
-    uniqueTherapeuticAreas,
+    error,
+    lastUpdated,
+    uniqueRecruiters,
+    uniqueSources,
+    uniqueAppliedRoles,
+    uniqueStates,
     uniqueEnglishLevels,
-    uniqueSpanishLevels,
-    uniqueCompanies,
-    companyComments,
     updateFilters,
     resetFilters,
-    updateCandidate,
-    addCandidate,
-    deleteCandidate,
-    createNew,
-    updateCompanyComment,
-    getCompanyComment,
+    refresh,
     exportToCSV,
   } = useData();
 
-  const selectedCandidate = candidates.find((c) => c.id === selectedCandidateId) || null;
-
-  const handleNavigate = useCallback((view: ViewType, params?: { candidateId?: string }) => {
+  const handleNavigate = useCallback((view: ViewType) => {
     setCurrentView(view);
-    if (params?.candidateId) setSelectedCandidateId(params.candidateId);
-    setIsCreating(false);
-    setIsEditing(false);
-  }, []);
-
-  const handleCreateCandidate = useCallback(() => {
-    setIsCreating(true);
-    setIsEditing(false);
     setSelectedCandidateId(null);
-    setCurrentView('create');
+    setSelectedRecruiter(null);
   }, []);
 
-  const handleEditCandidate = useCallback((candidateId: string) => {
-    setSelectedCandidateId(candidateId);
-    setIsCreating(false);
-    setIsEditing(true);
-    setCurrentView('edit');
+  const handleLogin = useCallback((password: string): boolean => {
+    if (password === getAdminPassword()) {
+      setIsAdmin(true);
+      setAuthenticated(true);
+      toast.success('Bem-vindo, Admin');
+      return true;
+    }
+    if (password === getClientPassword()) {
+      setIsAdmin(false);
+      setAuthenticated(true);
+      toast.success('Bem-vindo, Cliente');
+      return true;
+    }
+    return false;
   }, []);
 
-  const handleSaveCandidate = useCallback((data: Candidate) => {
-    if (isCreating) {
-      addCandidate(data);
-      toast.success('Candidate added successfully');
-    } else if (isEditing && data.id) {
-      updateCandidate(data.id, data);
-      toast.success('Candidate updated successfully');
-    }
-    setIsCreating(false);
-    setIsEditing(false);
-    setCurrentView('candidates');
-  }, [isCreating, isEditing, addCandidate, updateCandidate]);
-
-  const handleDeleteCandidate = useCallback((id: string) => {
-    if (window.confirm('Are you sure you want to delete this candidate?')) {
-      deleteCandidate(id);
-      toast.success('Candidate deleted');
-      setCurrentView('candidates');
-      setSelectedCandidateId(null);
-    }
-  }, [deleteCandidate]);
-
-  const handleExportCSV = useCallback(() => {
+  const handleExport = useCallback(() => {
     const csv = exportToCSV();
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `market-mapping-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `jj-dei-talent-pool-${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('CSV exported');
+    toast.success('CSV exportado');
   }, [exportToCSV]);
 
-  // Unified login handler
-  const handleLogin = (password: string): boolean => {
-    // Admin login
-    if (password === ADMIN_PASSWORD) {
-      setIsAdminMode(true);
-      setIsClientMode(false);
-      setAuthenticated(true);
-      return true;
-    }
-    // Client login
-    if (password === getClientPassword()) {
-      setIsClientMode(true);
-      setIsAdminMode(false);
-      setAuthenticated(true);
-      return true;
-    }
-    return false;
-  };
+  const handleFilterByAffinity = useCallback((group: AffinityGroup | 'All') => {
+    updateFilters({ affinityGroup: group });
+    setCurrentView('candidates');
+  }, [updateFilters]);
 
-  const handleGenerateClientLink = () => {
-    const url = window.location.origin + window.location.pathname;
-    navigator.clipboard.writeText(url).then(() => {
-      toast.success('Client link copied to clipboard!\nPassword: ' + getClientPassword());
-    }).catch(() => {
-      toast.error('Could not copy link. URL: ' + url);
-    });
-  };
+  const selectedCandidate = candidates.find((c) => c.id === selectedCandidateId) || null;
+  const recruiterCandidates = selectedRecruiter
+    ? candidates.filter((c) => c.recruiter === selectedRecruiter)
+    : [];
 
-  const handleSetClientPassword = () => {
-    const current = getClientPassword();
-    const newPw = window.prompt(`Set client access password:\n\nCurrent: ${current}`, current);
-    if (newPw && newPw.trim()) {
-      setClientPassword(newPw.trim());
-      toast.success('Client password updated');
-    }
-  };
-
-  // Login screen - sempre mostrar primeiro
   if (!authenticated) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
-        <ClientLogin onLogin={handleLogin} />
+      <>
+        <ClientLogin onLogin={handleLogin} loading={loading} error={error} />
         <Toaster position="top-right" richColors />
-      </div>
+      </>
     );
   }
 
@@ -177,50 +110,36 @@ function App() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
       <Toaster position="top-right" richColors />
       <Header
-        onNavigate={handleNavigate}
-        currentView={currentView}
-        onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
-        onExport={handleExportCSV}
-        isClientMode={isClientMode}
-        isAdminMode={isAdminMode}
-        onGenerateClientLink={handleGenerateClientLink}
-        onSetClientPassword={handleSetClientPassword}
-        onLogout={() => {
-          setIsClientMode(false);
-          setIsAdminMode(false);
-          setAuthenticated(false);
-          window.history.replaceState({}, '', window.location.pathname);
-        }}
+        onLogout={() => { setAuthenticated(false); setIsAdmin(false); }}
+        onRefresh={refresh}
+        onExport={handleExport}
+        isAdmin={isAdmin}
+        lastUpdated={lastUpdated}
+        loading={loading}
       />
 
       <div className="flex pt-14">
         <Sidebar
           currentView={currentView}
           onNavigate={handleNavigate}
-          collapsed={!sidebarOpen}
-          stats={stats}
-          isClientMode={isClientMode}
+          stats={{ totalCandidates: stats.totalCandidates, byRecruiter: stats.byRecruiter }}
         />
 
         <main
-          className="flex-1 min-h-screen p-4 lg:p-6 overflow-x-hidden transition-all duration-300"
-          style={{ marginLeft: sidebarOpen ? '16rem' : '4rem' }}
+          className="flex-1 min-h-screen p-4 lg:p-6 overflow-x-hidden transition-all duration-300 md:ml-64"
         >
           <div className="max-w-[1400px] mx-auto">
-            {loading ? (
+            {loading && candidates.length === 0 ? (
               <div className="flex items-center justify-center h-96">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600" />
               </div>
             ) : (
               <>
                 {currentView === 'dashboard' && (
                   <DashboardOverview
                     stats={stats}
-                    onNavigate={handleNavigate}
-                    onFilterByPosition={(pos) => {
-                      updateFilters({ position: pos as any });
-                      setCurrentView('candidates');
-                    }}
+                    onFilterByAffinity={handleFilterByAffinity}
+                    onNavigateCandidates={() => setCurrentView('candidates')}
                   />
                 )}
                 {currentView === 'candidates' && (
@@ -228,75 +147,46 @@ function App() {
                     candidates={filteredCandidates}
                     filters={filters}
                     stats={stats}
-                    uniqueCountries={uniqueCountries}
-                    uniqueSeniorities={uniqueSeniorities}
-                    uniqueTherapeuticAreas={uniqueTherapeuticAreas}
+                    uniqueRecruiters={uniqueRecruiters}
+                    uniqueSources={uniqueSources}
+                    uniqueAppliedRoles={uniqueAppliedRoles}
+                    uniqueStates={uniqueStates}
                     uniqueEnglishLevels={uniqueEnglishLevels}
-                    uniqueSpanishLevels={uniqueSpanishLevels}
                     onFilterChange={updateFilters}
                     onResetFilters={resetFilters}
-                    onSelectCandidate={(id) => handleNavigate('detail', { candidateId: id })}
-                    onCreateCandidate={isClientMode ? undefined : handleCreateCandidate}
+                    onSelectCandidate={(id) => {
+                      setSelectedCandidateId(id);
+                      setCurrentView('detail');
+                    }}
                   />
                 )}
                 {currentView === 'detail' && selectedCandidate && (
                   <CandidateDetail
                     candidate={selectedCandidate}
                     onBack={() => setCurrentView('candidates')}
-                    onEdit={isClientMode ? undefined : () => handleEditCandidate(selectedCandidate.id)}
-                    onDelete={isClientMode ? undefined : () => handleDeleteCandidate(selectedCandidate.id)}
                   />
                 )}
-                {(currentView === 'create' || currentView === 'edit') && !isClientMode && (
-                  <CandidateForm
-                    candidate={isCreating ? createNew() : selectedCandidate!}
-                    isNew={isCreating}
-                    onSave={handleSaveCandidate}
-                    onCancel={() => {
-                      setIsCreating(false);
-                      setIsEditing(false);
-                      setCurrentView(isCreating ? 'candidates' : 'detail');
-                    }}
-                    uniqueCompanies={uniqueCompanies}
-                  />
-                )}
-                {currentView === 'companies' && (
-                  <CompaniesView
+                {currentView === 'recruiters' && (
+                  <RecruitersView
                     candidates={candidates}
-                    companyComments={companyComments}
-                    onUpdateComment={isClientMode ? () => {} : updateCompanyComment}
-                    getComment={getCompanyComment}
-                    onSelectCompany={(company) => {
-                      setSelectedCompany(company);
-                      setCurrentView('companyDetail');
+                    onSelectRecruiter={(name) => {
+                      setSelectedRecruiter(name);
+                      setCurrentView('recruiterDetail');
                     }}
                   />
                 )}
-                {currentView === 'companyDetail' && selectedCompany && (
-                  <CompanyDetail
-                    companyName={selectedCompany}
-                    candidates={candidates.filter((c) => c.current_company === selectedCompany)}
-                    comment={getCompanyComment(selectedCompany)}
-                    onUpdateComment={isClientMode ? () => {} : updateCompanyComment}
-                    onBack={() => {
-                      setSelectedCompany(null);
-                      setCurrentView('companies');
+                {currentView === 'recruiterDetail' && selectedRecruiter && (
+                  <RecruiterDetail
+                    recruiter={selectedRecruiter}
+                    candidates={recruiterCandidates}
+                    onBack={() => { setSelectedRecruiter(null); setCurrentView('recruiters'); }}
+                    onSelectCandidate={(id) => {
+                      setSelectedCandidateId(id);
+                      setCurrentView('detail');
                     }}
-                    onSelectCandidate={(id) => handleNavigate('detail', { candidateId: id })}
                   />
                 )}
-                {currentView === 'analytics' && (
-                  <AnalyticsView
-                    stats={stats}
-                    filters={filters}
-                    onFilterChange={updateFilters}
-                    onResetFilters={resetFilters}
-                    uniqueCountries={uniqueCountries}
-                    uniqueSeniorities={uniqueSeniorities}
-                    uniqueEnglishLevels={uniqueEnglishLevels}
-                    uniqueSpanishLevels={uniqueSpanishLevels}
-                  />
-                )}
+                {currentView === 'analytics' && <AnalyticsView stats={stats} />}
               </>
             )}
           </div>
